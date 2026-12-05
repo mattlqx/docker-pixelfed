@@ -49,6 +49,15 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v7.0.1
 
+      - name: Resolve Pixelfed source revision
+        id: source
+        env:
+          PIXELFED_REF: ${{ matrix.branch }}
+        run: |
+          revision="$(git ls-remote --exit-code --refs https://github.com/pixelfed/pixelfed.git "$PIXELFED_REF" | cut -f1)"
+          [[ "$revision" =~ ^[0-9a-f]{40}$ ]]
+          printf 'revision=%s\n' "$revision" >> "$GITHUB_OUTPUT"
+
       # Install the cosign tool except on PR
       # https://github.com/sigstore/cosign-installer
       - name: Install cosign
@@ -91,11 +100,16 @@ jobs:
           context: .
           build-args: |
             BRANCH=${{ matrix.branch }}
+            SOURCE_REVISION=${{ steps.source.outputs.revision }}
           push: ${{ github.event_name != 'pull_request' }}
           tags: ${{ steps.docker_meta.outputs.tags }}
           labels: ${{ steps.docker_meta.outputs.labels }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          cache-from: |
+            type=registry,ref=${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:buildcache-${{ matrix.branch }}-${{ matrix.webserver }}
+            type=registry,ref=${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:buildcache-dev-${{ matrix.webserver }}
+          cache-to: >-
+            ${{ github.event_name != 'pull_request' &&
+                format('type=registry,ref={0}/{1}:buildcache-{2}-{3},mode=max', env.REGISTRY, env.IMAGE_NAME, matrix.branch, matrix.webserver) || '' }}
           file: Dockerfile.${{ matrix.webserver }}
           platforms: linux/amd64,linux/arm64
 
