@@ -1,7 +1,5 @@
 FROM php:8.5.13-fpm-trixie
 
-ARG BRANCH=dev
-
 # Install Composer
 ENV COMPOSER_VERSION=2.10.3 \
   COMPOSER_HOME=/var/www/.composer \
@@ -83,7 +81,10 @@ RUN set +x \
   && rm -rf /var/cache/apt \
   && rm -rf /var/lib/apt/lists/
 
-RUN cd /var && rm -fr www && git clone https://github.com/pixelfed/pixelfed.git www && cd www && git checkout ${BRANCH}
+# Keep source selection out of the package and PHP extension cache keys.
+ARG BRANCH=dev
+ARG SOURCE_REVISION
+RUN cd /var && rm -fr www && git clone https://github.com/pixelfed/pixelfed.git www && cd www && git checkout "${SOURCE_REVISION:-${BRANCH}}"
 COPY nginx.conf start.nginx.sh /var/www/contrib/docker/
 
 # Use the default production configuration

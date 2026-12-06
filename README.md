@@ -10,6 +10,13 @@ Available tags:
 - dev-nginx
 - v0.15.2-nginx
 
+Build caches are stored in GHCR under separate `buildcache-<source>-nginx` tags,
+outside the GitHub Actions cache quota. Release builds can also reuse the `dev`
+cache's common dependency layers. Publishing builds update these cache tags;
+pull requests only read them. Each workflow run resolves the upstream source
+revision so source changes rebuild application layers without invalidating the
+package and PHP extension layers. The first build must populate the new caches.
+
 ## Environment Variables
 
 In addition to [the environment variables supported by PixelFed](https://docs.pixelfed.org/running-pixelfed/configuration.html), the following variables are supported:
